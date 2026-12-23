@@ -38,6 +38,15 @@
 
 ---
 
+### 📊 GitHub Activity & Top Languages
+
+<p align="left">
+  <img src="https://vercel.app" alt="binhltne's GitHub Stats" height="175" />
+  <img src="https://vercel.app" alt="binhltne's Top Languages" height="175" />
+</p>
+
+---
+
 <a id="english-version"></a>
 <details open>
 <summary><h2>🇬🇧 English Version (Click to expand/collapse)</h2></summary>

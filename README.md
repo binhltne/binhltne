@@ -1,4 +1,4 @@
-# Hi there, I'm Le Thanh Binh 👋
+readme_content = """# Hi there, I'm Le Thanh Binh 👋
 **IT System & Infrastructure Engineer | Exploring DevOps & Security**
 
 📍 Ho Chi Minh City, Vietnam | 📧 thanhbinh.oct@gmail.com
@@ -128,5 +128,10 @@ Chuyên viên Hạ tầng CNTT với hơn 3 năm kinh nghiệm thực chiến tr
 * **DevOps For Fresher** – *devopsedu.vn* `(06/2026 – 07/2026)`
 * **Chứng chỉ Mạng Cisco (CCNA)** – *VnPro* `(11/2023 – 01/2025)`
 * **Quản trị Hệ thống & An ninh Mạng (Xếp loại Giỏi - Grade "A")** – *FPT Jetking* `(08/2019 – 08/2021)`
-
 </details>
+"""
+
+with open("README.md", "w", encoding="utf-8") as f:
+    f.write(readme_content)
+
+print("Đã tạo tệp README.md thành công!")

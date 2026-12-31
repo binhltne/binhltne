@@ -38,14 +38,15 @@
 
 ---
 
-### 📊 GitHub Activity & Top Languages
+### 📌 Featured Labs & Repositories
 
-<table>
-  <tr>
-    <td><img src="./assets/github-stats.svg" alt="binhltne's GitHub Stats" /></td>
-    <td><img src="./assets/top-langs.svg" alt="binhltne's Top Languages" /></td>
-  </tr>
-</table>
+| Repository / Focus | Summary | Stack |
+| :--- | :--- | :--- |
+| **[overthewire-notes](https://github.com/binhltne/overthewire-notes)** | Bilingual Linux CLI, permissions, archive triage, and SecOps takeaways | Linux, Shell, Markdown |
+| **Monitoring Lab** | Host metrics collection and dashboards (`Node Exporter` ➔ `Prometheus` ➔ `Grafana` + `PostgreSQL`) | Docker, Prometheus, Grafana |
+| **HR_ChChocoBine** | Internal workflow design with offline queuing, idempotency, and RBAC focus | Python, SQLite, APIs |
+
+> Tip: Pin your top repositories on the profile overview so visitors see active work alongside this README.
 
 ---
 

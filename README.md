@@ -40,14 +40,12 @@
 
 ### 📊 GitHub Activity & Top Languages
 
-<p align="left">
-  <a href="https://github.com/binhltne">
-    <img src="./assets/github-stats.svg" alt="binhltne's GitHub Stats" height="175" />
-  </a>
-  <a href="https://github.com/binhltne">
-    <img src="./assets/top-langs.svg" alt="binhltne's Top Languages" height="175" />
-  </a>
-</p>
+<table>
+  <tr>
+    <td><img src="./assets/github-stats.svg" alt="binhltne's GitHub Stats" /></td>
+    <td><img src="./assets/top-langs.svg" alt="binhltne's Top Languages" /></td>
+  </tr>
+</table>
 
 ---
 

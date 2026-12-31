@@ -20,11 +20,12 @@ jobs:
         run: |
           mkdir -p assets
           python3 - <<'PY'
-          import json, os, urllib.request
+          import html, json, os, urllib.request
           from collections import Counter
 
           token = os.environ["GH_TOKEN"]
           user = os.environ["GH_USER"]
+
           query = """
           query($login: String!) {
             user(login: $login) {
@@ -38,8 +39,9 @@ jobs:
                 totalCount
                 nodes {
                   stargazerCount
+                  primaryLanguage { name color }
                   languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
-                    edges { size node { name } }
+                    edges { size node { name color } }
                   }
                 }
               }
@@ -52,48 +54,107 @@ jobs:
               headers={"Authorization": f"bearer {token}", "Content-Type": "application/json"},
           )
           data = json.loads(urllib.request.urlopen(req, timeout=20).read())["data"]["user"]
+
           cc = data["contributionsCollection"]
           commits = cc["totalCommitContributions"] + cc["restrictedContributionsCount"]
-          stars = sum(r["stargazerCount"] for r in data["repositories"]["nodes"])
           prs = data["pullRequests"]["totalCount"]
           issues = data["issues"]["totalCount"]
+          repos_nodes = data["repositories"]["nodes"]
           repos = data["repositories"]["totalCount"]
+          stars = sum(r["stargazerCount"] for r in repos_nodes)
 
-          stats_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="430" height="175" viewBox="0 0 430 175">
-            <rect width="430" height="175" rx="10" fill="#1a1b27" stroke="#2f334d"/>
-            <text x="22" y="34" fill="#7aa2f7" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">{user}'s GitHub Stats</text>
-            <text x="22" y="66" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Total Commits (1y): <tspan fill="#c0caf5" font-weight="700">{commits}</tspan></text>
-            <text x="22" y="92" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Pull Requests: <tspan fill="#c0caf5" font-weight="700">{prs}</tspan></text>
-            <text x="22" y="118" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Issues: <tspan fill="#c0caf5" font-weight="700">{issues}</tspan></text>
-            <text x="22" y="144" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Public Repos: <tspan fill="#c0caf5" font-weight="700">{repos}</tspan>   Stars: <tspan fill="#e0af68" font-weight="700">{stars}</tspan></text>
+          score = commits * 2 + prs * 5 + issues * 3 + stars * 4
+          rank = "A+" if score >= 250 else "A" if score >= 120 else "B+" if score >= 60 else "B"
+
+          stats_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="430" height="185" viewBox="0 0 430 185" role="img" aria-label="{html.escape(user)} GitHub Stats">
+            <defs>
+              <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#161822"/>
+                <stop offset="100%" stop-color="#1f2335"/>
+              </linearGradient>
+            </defs>
+            <rect width="430" height="185" rx="12" fill="url(#bg)" stroke="#2e3552"/>
+            <text x="22" y="34" fill="#7aa2f7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="15" font-weight="700">{html.escape(user)}'s GitHub Stats</text>
+            <rect x="356" y="16" width="52" height="26" rx="13" fill="#252c46" stroke="#414e7d"/>
+            <text x="382" y="34" text-anchor="middle" fill="#e0af68" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13" font-weight="700">{rank}</text>
+
+            <g font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">
+              <circle cx="28" cy="67" r="4" fill="#9ece6a"/>
+              <text x="42" y="71" fill="#a9b1d6">Commits (1y)</text>
+              <text x="195" y="71" text-anchor="end" fill="#e6edf3" font-weight="700">{commits}</text>
+
+              <circle cx="28" cy="97" r="4" fill="#7dcfff"/>
+              <text x="42" y="101" fill="#a9b1d6">Pull Requests</text>
+              <text x="195" y="101" text-anchor="end" fill="#e6edf3" font-weight="700">{prs}</text>
+
+              <circle cx="28" cy="127" r="4" fill="#bb9af7"/>
+              <text x="42" y="131" fill="#a9b1d6">Issues</text>
+              <text x="195" y="131" text-anchor="end" fill="#e6edf3" font-weight="700">{issues}</text>
+
+              <circle cx="28" cy="157" r="4" fill="#e0af68"/>
+              <text x="42" y="161" fill="#a9b1d6">Repos / Stars</text>
+              <text x="195" y="161" text-anchor="end" fill="#e6edf3" font-weight="700">{repos} / {stars}</text>
+            </g>
+
+            <line x1="224" y1="58" x2="224" y2="165" stroke="#2d3450" stroke-width="1"/>
+            <text x="326" y="96" text-anchor="middle" fill="#9aa5ce" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">Activity Score</text>
+            <text x="326" y="132" text-anchor="middle" fill="#7aa2f7" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="28" font-weight="700">{score}</text>
+            <text x="326" y="156" text-anchor="middle" fill="#6e7694" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Updated via Actions</text>
           </svg>"""
           open("assets/github-stats.svg", "w").write(stats_svg)
 
           totals = Counter()
-          for r in data["repositories"]["nodes"]:
-              for e in r["languages"]["edges"]:
-                  totals[e["node"]["name"]] += e["size"]
+          colors = {}
+          for r in repos_nodes:
+              edges = r["languages"]["edges"] or []
+              if edges:
+                  for e in edges:
+                      name = e["node"]["name"]
+                      totals[name] += e["size"]
+                      if e["node"]["color"]:
+                          colors[name] = e["node"]["color"]
+              elif r["primaryLanguage"]:
+                  name = r["primaryLanguage"]["name"]
+                  totals[name] += 1
+                  if r["primaryLanguage"]["color"]:
+                      colors[name] = r["primaryLanguage"]["color"]
+
           top = totals.most_common(5)
-          total_bytes = sum(v for _, v in top) or 1
-          lines = []
-          y = 66
-          for name, sz in top:
-              pct = sz * 100 / total_bytes
-              w = max(8, int(pct * 2.4))
-              lines.append(f'<text x="22" y="{y}" fill="#c0caf5" font-family="Segoe UI, Arial, sans-serif" font-size="12">{name} ({pct:.1f}%)</text>')
-              lines.append(f'<rect x="175" y="{y-10}" width="{w}" height="10" rx="4" fill="#7aa2f7"/>')
-              y += 22
-          langs_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="430" height="175" viewBox="0 0 430 175">
-            <rect width="430" height="175" rx="10" fill="#1a1b27" stroke="#2f334d"/>
-            <text x="22" y="34" fill="#7aa2f7" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Most Used Languages</text>
-            {''.join(lines)}
-          </svg>"""
-          open("assets/top-langs.svg", "w").write(langs_svg)
-          PY
-      - name: Commit SVG updates
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add assets/github-stats.svg assets/top-langs.svg
-          git diff --cached --quiet || git commit -m "chore: update github stats SVGs"
-          git push
+          if not top:
+              body = """
+              <rect x="22" y="64" width="386" height="94" rx="8" fill="#13151f" stroke="#272d46"/>
+              <text x="215" y="106" text-anchor="middle" fill="#a9b1d6" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="13">No public code language bytes yet</text>
+              <text x="215" y="128" text-anchor="middle" fill="#6e7694" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="11">Notes, Markdown &amp; infra configs are tracked in repos</text>
+              """
+          else:
+              total_bytes = sum(v for _, v in top) or 1
+              bar_x, bar_y, bar_w = 22, 56, 386
+              segs = []
+              cur_x = bar_x
+              for name, sz in top:
+                  w = max(6, round(sz * bar_w / total_bytes))
+                  col = colors.get(name, "#7aa2f7")
+                  segs.append(f'<rect x="{cur_x}" y="{bar_y}" width="{w}" height="10" rx="3" fill="{col}"/>')
+                  cur_x += w + 2
+
+              rows = []
+              y = 94
+              for name, sz in top:
+                  pct = sz * 100 / total_bytes
+                  col = colors.get(name, "#7aa2f7")
+                  safe_name = html.escape(name)
+                  rows.append(f'<circle cx="28" cy="{y-4}" r="4.5" fill="{col}"/>')
+                  rows.append(f'<text x="42" y="{y}" fill="#c0caf5" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12.5">{safe_name}</text>')
+                  rows.append(f'<text x="408" y="{y}" text-anchor="end" fill="#9aa5ce" font-family="Segoe UI, Inter, Arial, sans-serif" font-size="12">{pct:.1f}%</text>')
+                  y += 21
+              body = f'<g>{"".join(segs)}</g><g>{"".join(rows)}</g>'
+
+          langs_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="430" height="185" viewBox="0 0 430 185" role="img" aria-label="Most Used Languages">
+            <defs>
+              <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#161822"/>
+                <stop offset="100%" stop-color="#1f2335"/>
+              </linearGradient>
+            </defs>
+            <rect width="430" height="185" rx="12" fill="url(#bg2)" stroke="#2e3552"/>
+            <text x="22" y="34" fill="#7aa2f7" font-family="Segoe UI, Inter,

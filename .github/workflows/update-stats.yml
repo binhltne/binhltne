@@ -1,0 +1,99 @@
+name: Update GitHub Stats SVG
+
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-svg:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate stats & top languages SVGs
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USER: binhltne
+        run: |
+          mkdir -p assets
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from collections import Counter
+
+          token = os.environ["GH_TOKEN"]
+          user = os.environ["GH_USER"]
+          query = """
+          query($login: String!) {
+            user(login: $login) {
+              contributionsCollection {
+                totalCommitContributions
+                restrictedContributionsCount
+              }
+              pullRequests { totalCount }
+              issues { totalCount }
+              repositories(first: 100, ownerAffiliations: OWNER, isFork: false) {
+                totalCount
+                nodes {
+                  stargazerCount
+                  languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
+                    edges { size node { name } }
+                  }
+                }
+              }
+            }
+          }
+          """
+          req = urllib.request.Request(
+              "https://api.github.com/graphql",
+              data=json.dumps({"query": query, "variables": {"login": user}}).encode(),
+              headers={"Authorization": f"bearer {token}", "Content-Type": "application/json"},
+          )
+          data = json.loads(urllib.request.urlopen(req, timeout=20).read())["data"]["user"]
+          cc = data["contributionsCollection"]
+          commits = cc["totalCommitContributions"] + cc["restrictedContributionsCount"]
+          stars = sum(r["stargazerCount"] for r in data["repositories"]["nodes"])
+          prs = data["pullRequests"]["totalCount"]
+          issues = data["issues"]["totalCount"]
+          repos = data["repositories"]["totalCount"]
+
+          stats_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="430" height="175" viewBox="0 0 430 175">
+            <rect width="430" height="175" rx="10" fill="#1a1b27" stroke="#2f334d"/>
+            <text x="22" y="34" fill="#7aa2f7" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">{user}'s GitHub Stats</text>
+            <text x="22" y="66" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Total Commits (1y): <tspan fill="#c0caf5" font-weight="700">{commits}</tspan></text>
+            <text x="22" y="92" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Pull Requests: <tspan fill="#c0caf5" font-weight="700">{prs}</tspan></text>
+            <text x="22" y="118" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Issues: <tspan fill="#c0caf5" font-weight="700">{issues}</tspan></text>
+            <text x="22" y="144" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Public Repos: <tspan fill="#c0caf5" font-weight="700">{repos}</tspan>   Stars: <tspan fill="#e0af68" font-weight="700">{stars}</tspan></text>
+          </svg>"""
+          open("assets/github-stats.svg", "w").write(stats_svg)
+
+          totals = Counter()
+          for r in data["repositories"]["nodes"]:
+              for e in r["languages"]["edges"]:
+                  totals[e["node"]["name"]] += e["size"]
+          top = totals.most_common(5)
+          total_bytes = sum(v for _, v in top) or 1
+          lines = []
+          y = 66
+          for name, sz in top:
+              pct = sz * 100 / total_bytes
+              w = max(8, int(pct * 2.4))
+              lines.append(f'<text x="22" y="{y}" fill="#c0caf5" font-family="Segoe UI, Arial, sans-serif" font-size="12">{name} ({pct:.1f}%)</text>')
+              lines.append(f'<rect x="175" y="{y-10}" width="{w}" height="10" rx="4" fill="#7aa2f7"/>')
+              y += 22
+          langs_svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="430" height="175" viewBox="0 0 430 175">
+            <rect width="430" height="175" rx="10" fill="#1a1b27" stroke="#2f334d"/>
+            <text x="22" y="34" fill="#7aa2f7" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">Most Used Languages</text>
+            {''.join(lines)}
+          </svg>"""
+          open("assets/top-langs.svg", "w").write(langs_svg)
+          PY
+      - name: Commit SVG updates
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add assets/github-stats.svg assets/top-langs.svg
+          git diff --cached --quiet || git commit -m "chore: update github stats SVGs"
+          git push

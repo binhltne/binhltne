@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="430" height="175" viewBox="0 0 430 175">
+  <rect width="430" height="175" rx="10" fill="#1a1b27" stroke="#2f334d"/>
+  <text x="22" y="34" fill="#7aa2f7" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700">binhltne's GitHub Stats</text>
+  <text x="22" y="66" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Total Commits (1y): <tspan fill="#c0caf5" font-weight="700">54</tspan></text>
+  <text x="22" y="92" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Pull Requests: <tspan fill="#c0caf5" font-weight="700">0</tspan></text>
+  <text x="22" y="118" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Issues: <tspan fill="#c0caf5" font-weight="700">0</tspan></text>
+  <text x="22" y="144" fill="#a9b1d6" font-family="Segoe UI, Arial, sans-serif" font-size="13">Public Repos: <tspan fill="#c0caf5" font-weight="700">2</tspan>   Stars: <tspan fill="#e0af68" font-weight="700">1</tspan></text>
+</svg>
